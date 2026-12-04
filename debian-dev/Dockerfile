@@ -54,8 +54,11 @@ COPY --from=build /usr/local/apisix /usr/local/apisix
 COPY --from=build /usr/bin/apisix /usr/bin/apisix
 
 ENV DEBIAN_FRONTEND noninteractive
+# ca-certificates backs `lua_ssl_trusted_certificate: system`, without which
+# APISIX refuses to start.
 RUN apt-get -y update --fix-missing \
     && apt-get install -y \
+        ca-certificates \
         libldap2-dev \
     && apt-get remove --purge --auto-remove -y
 
