@@ -1,6 +1,13 @@
+#!/usr/bin/env bash
+
+set -e
+
 install_brotli () {
-    yum install -y brotli libbrotli
+    # UBI 8 keeps the shared libraries in `brotli`; UBI 9 splits them into
+    # `libbrotli`, which `brotli` pulls in. Asking for `brotli` covers both.
+    yum install -y brotli
     link_brotli_sonames
+    verify_brotli
     yum clean all -y
 }
 
@@ -19,6 +26,18 @@ link_brotli_sonames () {
         ln -sf "lib${lib}.so.1" "${dir}/lib${lib}.so"
     done
     ldconfig
+}
+
+# The soname check above passes on a pre-existing brotli, so prove the
+# package we just asked for is really here and working.
+verify_brotli () {
+    printf 'brotli round trip\n' > /tmp/brotli-check
+    if [ "$(brotli --stdout /tmp/brotli-check | brotli --decompress --stdout)" \
+         != "brotli round trip" ]; then
+        echo "brotli round trip failed" >&2
+        exit 1
+    fi
+    rm -f /tmp/brotli-check
 }
 
 install_brotli
